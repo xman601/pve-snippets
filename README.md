@@ -12,7 +12,7 @@ A Chrome, Edge, and Firefox browser extension that adds clipboard paste support 
 - **LXC / Shell console support** — on xterm.js consoles (LXC containers, serial consoles, node Shell) text is handed to the terminal in one shot, the same way a real paste is, so it's instant and needs no keyboard-layout or timing settings
 - **Auto-hit Enter after paste** — optional toggle in Settings to send Enter after each paste
 - **Timing & compatibility controls** — adjust per‑character delay, first‑character delay (up to 1000 ms), extra delay after newlines, and an optional compatibility mode for very long pastes
-- **Keyboard layout support** — choose from US, UK, German (QWERTZ), French (AZERTY), Spanish, Italian, Portuguese, Dutch, Canadian English, Australian/NZ, or Irish in Settings so symbols and accented characters type correctly on non-US VMs; the extension makes a best-effort guess at install time (from your browser) but you should confirm it matches your VM's guest OS layout. Spanish/Portuguese/Dutch also support dead-key composed accents (e.g. Spanish á = dead-acute + a), the same way a real keyboard does. Letters, digits, and the core accented characters for all layouts are verified against real hardware; the digit-row/AltGr symbol layer for Spanish, Italian, Portuguese, and Dutch is not yet mapped and is safely skipped rather than guessed (see `dev/README.md`)
+- **Keyboard layout support** — choose from US, UK, German (QWERTZ), French (AZERTY), Spanish, Italian, Portuguese, Dutch, Canadian English, Australian/NZ, or Irish in Settings so symbols and accented characters type correctly on non-US VMs; the extension makes a best-effort guess at install time (from your browser) but you should confirm it matches your VM's guest OS layout. Spanish/Portuguese/Dutch also support dead-key composed accents (e.g. Spanish á = dead-acute + a), the same way a real keyboard does. Letters, digits, and the core accented characters for all layouts are verified against real hardware; the digit-row/AltGr symbol layer for Spanish, Italian, Portuguese, and Dutch is not yet mapped and is safely skipped rather than guessed
 - **Update notice** — after the extension auto-updates, a small badge appears on the toolbar icon and a one-time "Updated to vX.Y.Z" note shows in the popup or the noVNC panel
 - **Settings sync** — preferences (timing, keyboard layout, panel position, etc.) sync across devices via the browser's built-in account sync, when the user is signed in; falls back to local-only storage otherwise. Snippets are never synced this way — see Privacy.
 - **Saved Snippets** — create, edit, delete, and reorder snippets; run them from either the popup or the noVNC panel (up to 200 snippets)
@@ -32,8 +32,6 @@ To install from source or test changes, load the extension unpacked:
 For Edge: go to `edge://extensions/` and follow the same steps.
 
 For Firefox (development): open `about:debugging`, click **This Firefox**, click **Load Temporary Add-on…**, then select the **`extension`** folder or the `manifest.json` file inside it. The add-on will work until you restart Firefox; reload it from the same page after code changes.
-
-**Testing without a real Proxmox server:** see [`dev/README.md`](dev/README.md) for a mock noVNC console page that the extension activates on normally — useful for verifying paste behavior and keyboard layouts end-to-end.
 
 ## Usage
 
