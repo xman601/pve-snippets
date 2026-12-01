@@ -262,10 +262,60 @@ const NL_LAYOUT = buildLayout({
   ';': null, ':': null
 });
 
+// Danish ISO QWERTY -- built from the XKB symbol definitions (/usr/share/X11/xkb/symbols/dk,
+// "basic" variant, which includes latin(type2) for the digit row and AltGr layer) on
+// Ubuntu xkb-data 2.41. The Windows Danish layout uses the same physical positions.
+// Letters/digits unchanged from US.
+//
+// Covered: å/æ/ø (dedicated keys), the whole digit row incl. its AltGr layer (@ £ $ { [ ] }),
+// the relocated punctuation, \ and | (AltGr on IntlBackslash and Equal), and the three dead
+// keys on this layout: acute/grave (Equal), diaeresis/circumflex (BracketRight) and tilde
+// (AltGr + BracketRight). Bare ´ ` ¨ ^ ~ are typed the way a real Danish keyboard does it --
+// dead key, then Space -- and é è ä ö ü are dead key + base letter.
+// NOT covered: the rest of the AltGr layer (± ¥ ¼ and so on) and the AltGr+Å diaeresis.
+// Not yet verified against a live VM: the dead key + Space sequences. The positions come
+// from XKB, but the other layouts' dead-key entries were also confirmed live, and this one
+// has not been -- see the test comment in tests/keyboard-layouts.test.js.
+const DK_ACUTE = { code: 'Equal', shift: false };
+const DK_GRAVE = { code: 'Equal', shift: true };
+const DK_DIAERESIS = { code: 'BracketRight', shift: false };
+const DK_CIRCUMFLEX = { code: 'BracketRight', shift: true };
+const DK_TILDE = { code: 'BracketRight', shift: false, altGr: true };
+const DK_SPACE = { code: 'Space', shift: false };
+const DK_LAYOUT = buildLayout({
+  'å': { code: 'BracketLeft', shift: false }, 'Å': { code: 'BracketLeft', shift: true },
+  'æ': { code: 'Semicolon', shift: false }, 'Æ': { code: 'Semicolon', shift: true },
+  'ø': { code: 'Quote', shift: false }, 'Ø': { code: 'Quote', shift: true },
+  '½': { code: 'Backquote', shift: false }, '§': { code: 'Backquote', shift: true },
+  '\"': { code: 'Digit2', shift: true }, '@': { code: 'Digit2', shift: false, altGr: true },
+  '#': { code: 'Digit3', shift: true }, '£': { code: 'Digit3', shift: false, altGr: true },
+  '¤': { code: 'Digit4', shift: true }, '$': { code: 'Digit4', shift: false, altGr: true },
+  '&': { code: 'Digit6', shift: true },
+  '/': { code: 'Digit7', shift: true }, '{': { code: 'Digit7', shift: false, altGr: true },
+  '(': { code: 'Digit8', shift: true }, '[': { code: 'Digit8', shift: false, altGr: true },
+  ')': { code: 'Digit9', shift: true }, ']': { code: 'Digit9', shift: false, altGr: true },
+  '=': { code: 'Digit0', shift: true }, '}': { code: 'Digit0', shift: false, altGr: true },
+  '+': { code: 'Minus', shift: false }, '?': { code: 'Minus', shift: true },
+  '|': { code: 'Equal', shift: false, altGr: true },
+  "'": { code: 'Backslash', shift: false }, '*': { code: 'Backslash', shift: true },
+  '<': { code: 'IntlBackslash', shift: false }, '>': { code: 'IntlBackslash', shift: true },
+  '\\': { code: 'IntlBackslash', shift: false, altGr: true },
+  ';': { code: 'Comma', shift: true }, ':': { code: 'Period', shift: true },
+  '-': { code: 'Slash', shift: false }, '_': { code: 'Slash', shift: true },
+  '€': { code: 'KeyE', shift: false, altGr: true },
+  '\u00b4': [DK_ACUTE, DK_SPACE], '`': [DK_GRAVE, DK_SPACE],
+  '\u00a8': [DK_DIAERESIS, DK_SPACE], '^': [DK_CIRCUMFLEX, DK_SPACE], '~': [DK_TILDE, DK_SPACE],
+  'é': [DK_ACUTE, { code: 'KeyE', shift: false }], 'É': [DK_ACUTE, { code: 'KeyE', shift: true }],
+  'è': [DK_GRAVE, { code: 'KeyE', shift: false }], 'È': [DK_GRAVE, { code: 'KeyE', shift: true }],
+  'ä': [DK_DIAERESIS, { code: 'KeyA', shift: false }], 'Ä': [DK_DIAERESIS, { code: 'KeyA', shift: true }],
+  'ö': [DK_DIAERESIS, { code: 'KeyO', shift: false }], 'Ö': [DK_DIAERESIS, { code: 'KeyO', shift: true }],
+  'ü': [DK_DIAERESIS, { code: 'KeyU', shift: false }], 'Ü': [DK_DIAERESIS, { code: 'KeyU', shift: true }]
+});
+
 const DEFAULT_KEYBOARD_LAYOUT = 'us';
 const KEYBOARD_LAYOUTS = {
   us: buildUsLayout(), uk: UK_LAYOUT, de: DE_LAYOUT, fr: FR_LAYOUT,
-  es: ES_LAYOUT, it: IT_LAYOUT, pt: PT_LAYOUT, nl: NL_LAYOUT
+  es: ES_LAYOUT, it: IT_LAYOUT, pt: PT_LAYOUT, nl: NL_LAYOUT, da: DK_LAYOUT
 };
 // Layouts that ship as an existing physical layout under a different regional name get
 // aliased to that table rather than duplicated -- zero new data, zero new risk. This is
@@ -286,6 +336,7 @@ const KEYBOARD_LAYOUT_LABELS = {
   it: 'Italian QWERTY',
   pt: 'Portuguese QWERTY',
   nl: 'Dutch QWERTY',
+  da: 'Danish QWERTY',
   ca: 'Canadian English (= US)',
   aunz: 'Australian / NZ (= UK)',
   ie: 'Irish (= UK)'
@@ -298,7 +349,7 @@ const KEYBOARD_LAYOUT_LABELS = {
 // adding once.
 const KEYBOARD_LAYOUT_LOCALE_GUESSES = [
   ['en-gb', 'uk'], ['en-ie', 'ie'], ['en-au', 'aunz'], ['en-nz', 'aunz'], ['en-ca', 'ca'],
-  ['fr', 'fr'], ['de', 'de'], ['es', 'es'], ['it', 'it'], ['pt', 'pt'], ['nl', 'nl']
+  ['fr', 'fr'], ['de', 'de'], ['es', 'es'], ['it', 'it'], ['pt', 'pt'], ['nl', 'nl'], ['da', 'da']
 ];
 
 function guessKeyboardLayoutFromLocale(lang) {

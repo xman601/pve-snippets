@@ -5,7 +5,7 @@ Features:
 • Keyboard shortcut — Use Ctrl+V (Windows/Linux) or ⌘V (macOS) while the console is focused to paste.
 • Paste from popup — Open the extension popup, type or paste text, then click "Send" to type it into the active tab. Works with noVNC and normal text fields.
 • Saved snippets — Save frequently used text and send it with one click. Manage up to 200 snippets in a searchable, sortable table — select multiple at once for bulk sync or delete.
-• Keyboard layout support — Choose US, UK, German, French, Spanish, Italian, Portuguese, Dutch, Canadian English, Australian/NZ, or Irish so symbols and accented characters type correctly on non-US VMs, including proper dead-key composition (e.g. Spanish á, ñ) the same way a real keyboard works.
+• Keyboard layout support — Choose US, UK, German, French, Spanish, Italian, Portuguese, Dutch, Danish, Canadian English, Australian/NZ, or Irish so symbols and accented characters type correctly on non-US VMs, including proper dead-key composition (e.g. Spanish á, ñ) the same way a real keyboard works.
 • Settings sync — Preferences (timing, keyboard layout, panel position, etc.) sync across your devices via the browser's own built-in account sync when signed in — never snippets or clipboard content.
 • Optional GitHub Gist backup — Back up snippets to your own GitHub Gist, manually or with an auto-sync toggle. Which snippets get backed up is opt-in per snippet and off by default, since your own token never leaves your device.
 • Optional "Enter" after paste — Toggle in Settings to send Enter after each paste.

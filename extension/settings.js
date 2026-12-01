@@ -138,6 +138,7 @@
       if (map.get('KeyQ') === 'a') return 'fr';
       if (map.get('KeyY') === 'z') return 'de';
       if (map.get('Semicolon') === 'ñ') return 'es';
+      if (map.get('Semicolon') === 'æ') return 'da';
       if (map.get('Backslash') === '#') return 'uk';
       return 'us';
     }).catch(function () { return null; });
