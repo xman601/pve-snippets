@@ -108,6 +108,18 @@ test('known mappings verified against real guests', () => {
   assert.deepEqual(k('pt', 'ã'), [{ code: 'Backslash', shift: false }, { code: 'KeyA', shift: false }]);
   assert.deepEqual(k('nl', 'ë'), [{ code: 'BracketLeft', shift: false }, { code: 'KeyE', shift: false }]);
   assert.equal(k('nl', ':'), undefined, 'Dutch Semicolon key is +/±, not ;/:');
+  // Danish: positions read from XKB symbols/dk (basic). Dead key + Space sequences are not
+  // yet confirmed against a live VM, unlike the layouts above.
+  assert.deepEqual(k('da', 'æ'), { code: 'Semicolon', shift: false });
+  assert.deepEqual(k('da', 'ø'), { code: 'Quote', shift: false });
+  assert.deepEqual(k('da', 'å'), { code: 'BracketLeft', shift: false });
+  assert.deepEqual(k('da', '@'), { code: 'Digit2', shift: false, altGr: true });
+  assert.deepEqual(k('da', '"'), { code: 'Digit2', shift: true });
+  assert.deepEqual(k('da', "'"), { code: 'Backslash', shift: false });
+  assert.deepEqual(k('da', '\\'), { code: 'IntlBackslash', shift: false, altGr: true });
+  assert.deepEqual(k('da', '|'), { code: 'Equal', shift: false, altGr: true });
+  assert.deepEqual(k('da', '~'), [{ code: 'BracketRight', shift: false, altGr: true }, { code: 'Space', shift: false }]);
+  assert.deepEqual(k('da', 'é'), [{ code: 'Equal', shift: false }, { code: 'KeyE', shift: false }]);
 });
 
 test('locale guesses only name real layouts', () => {
@@ -133,6 +145,7 @@ test('guessKeyboardLayoutFromLocale', () => {
   assert.equal(guessKeyboardLayoutFromLocale('fr-CA'), 'fr');
   assert.equal(guessKeyboardLayoutFromLocale('de-AT'), 'de');
   assert.equal(guessKeyboardLayoutFromLocale('pt-BR'), 'pt');
+  assert.equal(guessKeyboardLayoutFromLocale('da-DK'), 'da');
   assert.equal(guessKeyboardLayoutFromLocale('ja-JP'), DEFAULT_KEYBOARD_LAYOUT);
   assert.equal(guessKeyboardLayoutFromLocale(''), DEFAULT_KEYBOARD_LAYOUT);
   assert.equal(guessKeyboardLayoutFromLocale(undefined), DEFAULT_KEYBOARD_LAYOUT);
