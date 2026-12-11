@@ -108,6 +108,25 @@ test('known mappings verified against real guests', () => {
   assert.deepEqual(k('pt', 'ã'), [{ code: 'Backslash', shift: false }, { code: 'KeyA', shift: false }]);
   assert.deepEqual(k('nl', 'ë'), [{ code: 'BracketLeft', shift: false }, { code: 'KeyE', shift: false }]);
   assert.equal(k('nl', ':'), undefined, 'Dutch Semicolon key is +/±, not ;/:');
+  // Danish: positions read from XKB symbols/dk (basic), confirmed against live VMs (Ubuntu
+  // text console and GNOME/IBus), including the bare ` ^ ~ dead key + Space sequences.
+  assert.deepEqual(k('da', 'æ'), { code: 'Semicolon', shift: false });
+  assert.deepEqual(k('da', 'ø'), { code: 'Quote', shift: false });
+  assert.deepEqual(k('da', 'å'), { code: 'BracketLeft', shift: false });
+  assert.deepEqual(k('da', '@'), { code: 'Digit2', shift: false, altGr: true });
+  assert.deepEqual(k('da', '"'), { code: 'Digit2', shift: true });
+  assert.deepEqual(k('da', "'"), { code: 'Backslash', shift: false });
+  assert.deepEqual(k('da', '\\'), { code: 'IntlBackslash', shift: false, altGr: true });
+  assert.deepEqual(k('da', '|'), { code: 'Equal', shift: false, altGr: true });
+  assert.deepEqual(k('da', '~'), [{ code: 'BracketRight', shift: false, altGr: true }, { code: 'Space', shift: false }]);
+  assert.deepEqual(k('da', 'é'), [{ code: 'Equal', shift: false }, { code: 'KeyE', shift: false }]);
+});
+
+test('da: bare acute and diaeresis are skipped, not typed as dead key + Space', () => {
+  // Linux (XKB Compose and the console) turns dead_acute+Space into ' and dead_diaeresis+Space
+  // into ", so these would silently mistype; confirmed on Ubuntu console and GNOME/IBus.
+  assert.equal(resolveKey(KEYBOARD_LAYOUTS.da, '´'), undefined);
+  assert.equal(resolveKey(KEYBOARD_LAYOUTS.da, '¨'), undefined);
 });
 
 test('locale guesses only name real layouts', () => {
@@ -133,6 +152,7 @@ test('guessKeyboardLayoutFromLocale', () => {
   assert.equal(guessKeyboardLayoutFromLocale('fr-CA'), 'fr');
   assert.equal(guessKeyboardLayoutFromLocale('de-AT'), 'de');
   assert.equal(guessKeyboardLayoutFromLocale('pt-BR'), 'pt');
+  assert.equal(guessKeyboardLayoutFromLocale('da-DK'), 'da');
   assert.equal(guessKeyboardLayoutFromLocale('ja-JP'), DEFAULT_KEYBOARD_LAYOUT);
   assert.equal(guessKeyboardLayoutFromLocale(''), DEFAULT_KEYBOARD_LAYOUT);
   assert.equal(guessKeyboardLayoutFromLocale(undefined), DEFAULT_KEYBOARD_LAYOUT);
