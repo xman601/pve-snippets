@@ -270,12 +270,15 @@ const NL_LAYOUT = buildLayout({
 // Covered: å/æ/ø (dedicated keys), the whole digit row incl. its AltGr layer (@ £ $ { [ ] }),
 // the relocated punctuation, \ and | (AltGr on IntlBackslash and Equal), and the three dead
 // keys on this layout: acute/grave (Equal), diaeresis/circumflex (BracketRight) and tilde
-// (AltGr + BracketRight). Bare ´ ` ¨ ^ ~ are typed the way a real Danish keyboard does it --
+// (AltGr + BracketRight). Bare ` ^ ~ are typed the way a real Danish keyboard does it --
 // dead key, then Space -- and é è ä ö ü are dead key + base letter.
+// Bare ´ and ¨ are intentionally NOT mapped: on a Linux guest dead_acute+Space composes to
+// ' and dead_diaeresis+Space to " (standard X11 Compose), so they're skipped rather than
+// mistyped -- see their comment in DK_LAYOUT below.
 // NOT covered: the rest of the AltGr layer (± ¥ ¼ and so on) and the AltGr+Å diaeresis.
-// Not yet verified against a live VM: the dead key + Space sequences. The positions come
-// from XKB, but the other layouts' dead-key entries were also confirmed live, and this one
-// has not been -- see the test comment in tests/keyboard-layouts.test.js.
+// Verified against live VMs (Ubuntu text console via ckbcomp dk, and GNOME/IBus xkb dk):
+// all 94 printable ASCII incl. the AltGr layer, æøåÆØÅ½§¤£€, the dead key + letter accents,
+// and the bare ` ^ ~ dead key + Space sequences all type correctly.
 const DK_ACUTE = { code: 'Equal', shift: false };
 const DK_GRAVE = { code: 'Equal', shift: true };
 const DK_DIAERESIS = { code: 'BracketRight', shift: false };
@@ -303,8 +306,13 @@ const DK_LAYOUT = buildLayout({
   ';': { code: 'Comma', shift: true }, ':': { code: 'Period', shift: true },
   '-': { code: 'Slash', shift: false }, '_': { code: 'Slash', shift: true },
   '€': { code: 'KeyE', shift: false, altGr: true },
-  '\u00b4': [DK_ACUTE, DK_SPACE], '`': [DK_GRAVE, DK_SPACE],
-  '\u00a8': [DK_DIAERESIS, DK_SPACE], '^': [DK_CIRCUMFLEX, DK_SPACE], '~': [DK_TILDE, DK_SPACE],
+  // Bare acute and diaeresis are deliberately omitted: on a Linux guest the standard X11
+  // Compose table turns dead_acute+Space into ' (apostrophe) and dead_diaeresis+Space into
+  // " (quotedbl), so typing them that way silently mistypes and can break shell quoting. The
+  // US base table has no acute/diaeresis character, so leaving them out means resolveKey()
+  // returns undefined and the caller safely skips them. ` ^ ~ compose to themselves on Linux
+  // (confirmed live), so they stay.
+  '`': [DK_GRAVE, DK_SPACE], '^': [DK_CIRCUMFLEX, DK_SPACE], '~': [DK_TILDE, DK_SPACE],
   'é': [DK_ACUTE, { code: 'KeyE', shift: false }], 'É': [DK_ACUTE, { code: 'KeyE', shift: true }],
   'è': [DK_GRAVE, { code: 'KeyE', shift: false }], 'È': [DK_GRAVE, { code: 'KeyE', shift: true }],
   'ä': [DK_DIAERESIS, { code: 'KeyA', shift: false }], 'Ä': [DK_DIAERESIS, { code: 'KeyA', shift: true }],
