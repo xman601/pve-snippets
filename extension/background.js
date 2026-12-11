@@ -4,8 +4,8 @@
 // Pulls in guessKeyboardLayoutFromLocale/DEFAULT_KEYBOARD_LAYOUT -- classic (non-module)
 // service workers can importScripts() a sibling file, so the locale-guess table only has
 // to be maintained once, in keyboard-layouts.js, instead of duplicated here. Guarded
-// because manifest.json's background block also lists "scripts" for older Firefox, which
-// runs this file as a plain background page (not a worker), where importScripts doesn't
+// because manifest.json's background block also lists "scripts" for Firefox, which ignores
+// "service_worker" and runs this file as a plain background page (not a worker), where importScripts doesn't
 // exist -- detectLayoutFromLanguage() below falls back to a safe default in that case.
 if (typeof importScripts === 'function') {
   importScripts('keyboard-layouts.js');
