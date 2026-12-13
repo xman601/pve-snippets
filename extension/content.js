@@ -15,6 +15,9 @@
   const COMPAT_MODE_KEY = 'pmx_compat_mode';
   const KEYBOARD_LAYOUT_KEY = 'pmx_keyboard_layout';
   const UPDATE_NOTICE_KEY = 'pmx_update_notice';
+  // Origins (e.g. "https://pve.example:8006") where the user turned the floating panel on,
+  // from the popup or Settings. Written only by extension pages; see isApprovedOrigin().
+  const APPROVED_HOSTS_KEY = 'pmx_approved_hosts';
   const MAX_SNIPPETS = 200;
   const DEFAULT_KEYSTROKE_DELAY_MS = 20;
   const DEFAULT_FIRST_CHAR_DELAY_MS = 40;
@@ -1413,11 +1416,17 @@
     }
 
     hdrClose.addEventListener('click', closePanel);
+
+    // Used when the user turns the panel off for this site while the page is open.
+    return function removePanel() {
+      wrap.remove();
+      style.remove();
+    };
   }
 
   // Keyboard shortcut: native paste (Ctrl+V / Cmd+V)
   function injectHotkey(canvas) {
-    document.addEventListener('keydown', (e) => {
+    const onKeydown = (e) => {
       const target = e.target;
       if (target instanceof HTMLElement && (target.id === 'pmx-textarea' || target.id === 'pmx-save-bar-input' || target.classList.contains('pmx-field-in') || target.classList.contains('pmx-field-ta'))) return;
       if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
@@ -1427,7 +1436,11 @@
           if (enabled !== false) pasteClipboard(canvas);
         });
       }
-    }, true);
+    };
+    document.addEventListener('keydown', onKeydown, true);
+    return function removeHotkey() {
+      document.removeEventListener('keydown', onKeydown, true);
+    };
   }
 
   // Insert text into a focused input, textarea, or contenteditable (for popup paste on any page).
@@ -1455,11 +1468,38 @@
   // Handle messages from popup: paste text into the page (noVNC canvas / xterm.js textarea, or focused input/textarea).
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener(function (msg, _sender, sendResponse) {
+      // The popup asks whether this tab shows a PVE console, to offer turning the panel on.
+      // Only a frame on the tab's own site that looks like one answers.
+      if (msg && msg.action === 'pmx_site_status') {
+        if (window.location.origin !== msg.origin || !isProxmoxConsole()) return false;
+        sendResponse({ console: true, origin: window.location.origin });
+        return false;
+      }
       if (msg.action !== 'paste' && msg.action !== 'sendText') return;
+      // The popup's message goes to every frame in the tab. Act only in frames on the tab's own
+      // site (msg.origin comes from the browser's record of the tab, and a page can't change its
+      // frame's location.origin). Embedded frames from other sites stay silent, so they never
+      // get the text. Opaque ("null") origins, such as sandboxed frames, never match.
+      if (typeof msg.origin !== 'string' || msg.origin === 'null' || window.location.origin !== msg.origin) return false;
       const text = msg.action === 'sendText' && typeof msg.text === 'string' ? msg.text : null;
       if (msg.action === 'sendText' && !text) {
         sendResponse({ ok: false, error: 'No text to paste.' });
         return false;
+      }
+
+      // When nothing here can take the text because focus is in an embedded frame from
+      // another site, say so instead of the generic "no target" error.
+      function noTargetError() {
+        const el = document.activeElement;
+        const tag = el && el.tagName ? el.tagName.toLowerCase() : '';
+        if (tag === 'iframe' || tag === 'frame' || tag === 'object' || tag === 'embed') {
+          let sameOrigin = false;
+          try { sameOrigin = Boolean(el.contentDocument); } catch (_) {}
+          if (!sameOrigin) {
+            return 'The focused field is in an embedded frame from another site. PVE Snippets only sends to the page\'s own site; open that frame in its own tab.';
+          }
+        }
+        return 'No target to paste into. Focus a noVNC console or a text field in the tab.';
       }
 
       function tryHandle() {
@@ -1488,14 +1528,14 @@
         if (tryHandle()) return;
         setTimeout(function () {
           if (tryHandle()) return;
-          sendResponse({ ok: false, error: 'No target to paste into. Focus a noVNC console or a text field in the tab.' });
+          sendResponse({ ok: false, error: noTargetError() });
         }, 150);
         return true;
       }
       if (tryHandle()) return true;
       setTimeout(function () {
         if (tryHandle()) return;
-        sendResponse({ ok: false, error: 'No target to paste into. Focus a noVNC console or a text field in the tab.' });
+        sendResponse({ ok: false, error: noTargetError() });
       }, 150);
       return true;
     });
@@ -1515,16 +1555,83 @@
     });
   }
 
-  // Initialize
-  function init() {
-    if (!isProxmoxConsole()) return;
+  // The panel and Ctrl+V only run on sites the user turned on from the popup or Settings.
+  // A URL that merely looks like a PVE console is not enough: any website can copy one,
+  // and the panel lives in the page's DOM, where that site's own script could drive it.
+  // Read from extension storage only, never the page's localStorage (which the page itself
+  // could seed), and fail closed.
+  function readApprovedOrigins() {
+    try {
+      if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return Promise.resolve([]);
+      return Promise.resolve(chrome.storage.local.get([APPROVED_HOSTS_KEY]))
+        .then(function (res) {
+          const list = res && res[APPROVED_HOSTS_KEY];
+          return Array.isArray(list) ? list : [];
+        })
+        .catch(function () { return []; });
+    } catch (_) {
+      return Promise.resolve([]);
+    }
+  }
+
+  function isApprovedOrigin(list) {
+    const origin = window.location.origin;
+    return origin !== 'null' && list.indexOf(origin) !== -1;
+  }
+
+  let active = false;
+  let generation = 0; // bumped on every start/stop, so a stale waitForTarget can't inject
+  let teardown = [];
+
+  function startPanel() {
+    if (active) return;
+    active = true;
+    const gen = ++generation;
     checkForUpdateNotice();
     if (document.getElementById('pmx-wrap')) return; // already injected (e.g. by background script)
     waitForTarget((canvas) => {
-      injectButton(canvas);
-      injectHotkey(canvas);
+      if (!active || gen !== generation) return; // turned off while waiting for the console to load
+      teardown.push(injectButton(canvas));
+      teardown.push(injectHotkey(canvas));
       console.log('[PVE Snippets] Ready. Use ' + (/Mac|iPod|iPhone|iPad/.test(navigator.platform) ? '\u2318V' : 'Ctrl+V') + ' or the paste button.');
     });
+  }
+
+  function stopPanel() {
+    if (!active) return;
+    active = false;
+    generation++;
+    teardown.forEach(function (fn) { try { fn(); } catch (_) {} });
+    teardown = [];
+  }
+
+  // Lets the toolbar icon show that the panel can be turned on for this site.
+  function reportNotEnabled() {
+    try {
+      if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
+        Promise.resolve(chrome.runtime.sendMessage({ type: 'pmx_site_not_enabled' })).catch(function () {});
+      }
+    } catch (_) {}
+  }
+
+  // Initialize
+  function init() {
+    if (!isProxmoxConsole()) return;
+    readApprovedOrigins().then(function (list) {
+      if (isApprovedOrigin(list)) startPanel();
+      else reportNotEnabled();
+    });
+    // Turning the site on (or off) in the popup or Settings takes effect without a reload.
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+        chrome.storage.onChanged.addListener(function (changes, area) {
+          if (area !== 'local' || !changes[APPROVED_HOSTS_KEY]) return;
+          const list = Array.isArray(changes[APPROVED_HOSTS_KEY].newValue) ? changes[APPROVED_HOSTS_KEY].newValue : [];
+          if (isApprovedOrigin(list)) startPanel();
+          else stopPanel();
+        });
+      }
+    } catch (_) {}
   }
 
   if (document.readyState === 'loading') {

@@ -23,32 +23,59 @@ function loadKeyboardLayouts() {
 })`, {}, { filename: 'keyboard-layouts.js' });
 }
 
-// A minimal chrome.* stand-in: promise-style storage.local/storage.sync backed by plain
-// objects, and a runtime.onMessage that records listeners so tests can play the popup.
+// A minimal chrome.* stand-in: storage.local/storage.sync backed by plain objects (promise-
+// or callback-style, and firing storage.onChanged like the real thing), a runtime.onMessage
+// that records listeners so tests can play the popup, and a log of runtime.sendMessage calls.
 function createChromeStub({ local = {}, sync = {} } = {}) {
-  function area(data) {
+  const changeListeners = [];
+  function area(data, name) {
     return {
       data,
-      get(keys) {
+      get(keys, cb) {
         const out = {};
         (Array.isArray(keys) ? keys : [keys]).forEach((k) => { if (k in data) out[k] = data[k]; });
+        if (cb) { cb(out); return undefined; }
         return Promise.resolve(out);
       },
-      set(obj) { Object.assign(data, obj); return Promise.resolve(); }
+      set(obj, cb) {
+        const changes = {};
+        Object.keys(obj).forEach((k) => { changes[k] = { oldValue: data[k], newValue: obj[k] }; });
+        Object.assign(data, obj);
+        setTimeout(() => changeListeners.forEach((fn) => fn(changes, name)), 0);
+        if (cb) { cb(); return undefined; }
+        return Promise.resolve();
+      }
     };
   }
   const listeners = [];
+  const sent = [];
   return {
-    storage: { local: area(local), sync: area(sync) },
+    storage: {
+      local: area(local, 'local'),
+      sync: area(sync, 'sync'),
+      onChanged: { addListener(fn) { changeListeners.push(fn); } }
+    },
     runtime: {
       onMessage: { addListener(fn) { listeners.push(fn); } },
-      sendMessage() { return Promise.resolve(); },
-      getURL(p) { return 'chrome-extension://test/' + p; }
+      sendMessage(msg) { sent.push(msg); return Promise.resolve(); },
+      getURL(p) { return 'chrome-extension://test/' + p; },
+      getManifest() { return { version: '0.0.0' }; },
+      lastError: undefined
     },
+    sent,
     // Deliver a message the way the popup does and resolve with the content script's reply.
     sendToContent(msg) {
       return new Promise((resolve) => {
         listeners.forEach((fn) => fn(msg, {}, resolve));
+      });
+    },
+    // Like sendToContent, but resolves undefined when no listener answers (as the
+    // browser does when every frame stays silent).
+    queryContent(msg) {
+      return new Promise((resolve) => {
+        let answered = false;
+        listeners.forEach((fn) => fn(msg, {}, (r) => { answered = true; resolve(r); }));
+        if (!answered) setTimeout(() => resolve(undefined), 0);
       });
     }
   };
@@ -90,6 +117,37 @@ async function waitFor(fn, { timeout = 3000, interval = 5 } = {}) {
   }
 }
 
+// Load popup.html and popup.js in jsdom with a chrome stub whose active tab is `tabUrl`.
+// `contentReply` plays the content scripts' answer to the popup's messages to that tab.
+async function loadPopup({ tabUrl, local = {}, sync = {}, contentReply = () => undefined } = {}) {
+  const html = readExtensionFile('popup.html').replace(/<script[^>]*src="popup.js"[^>]*><\/script>/, '');
+  const dom = new JSDOM(html, { url: 'chrome-extension://test/popup.html', runScripts: 'outside-only', pretendToBeVisual: true });
+  const { window } = dom;
+  const chrome = createChromeStub({ local, sync });
+  const badges = [];
+  chrome.tabs = {
+    query(_q, cb) { cb([{ id: 7, url: tabUrl }]); },
+    sendMessage(tabId, msg, optsOrCb, maybeCb) {
+      const cb = typeof optsOrCb === 'function' ? optsOrCb : maybeCb;
+      const reply = contentReply(msg);
+      setTimeout(() => {
+        if (reply === undefined) chrome.runtime.lastError = { message: 'Could not establish connection.' };
+        cb(reply);
+        chrome.runtime.lastError = undefined;
+      }, 0);
+    }
+  };
+  chrome.action = {
+    setBadgeText(d) { badges.push(d); return Promise.resolve(); },
+    setTitle() { return Promise.resolve(); }
+  };
+  chrome.badges = badges;
+  window.chrome = chrome;
+  new vm.Script(readExtensionFile('popup.js'), { filename: 'popup.js' }).runInContext(dom.getInternalVMContext());
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  return { dom, window, chrome };
+}
+
 module.exports = {
-  EXTENSION_DIR, readExtensionFile, loadKeyboardLayouts, createChromeStub, loadContentScript, waitFor
+  EXTENSION_DIR, readExtensionFile, loadKeyboardLayouts, createChromeStub, loadContentScript, loadPopup, waitFor
 };

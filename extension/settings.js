@@ -13,6 +13,9 @@
   const COMPAT_MODE_KEY = 'pmx_compat_mode';
   const KEYBOARD_LAYOUT_KEY = 'pmx_keyboard_layout';
   const KEYBOARD_LAYOUT_USER_SET_KEY = 'pmx_keyboard_layout_user_set';
+  // Sites where the console panel and Ctrl+V run. Added only from the popup (which a web
+  // page can't frame); this page can only remove them.
+  const APPROVED_HOSTS_KEY = 'pmx_approved_hosts';
   // KEYBOARD_LAYOUTS/KEYBOARD_LAYOUT_LABELS/guessKeyboardLayoutFromLocale come from
   // keyboard-layouts.js, loaded before this file (see settings.html) -- the same source
   // content.js and dev/mock-console.js use, so the dropdown below and the auto-detect
@@ -271,6 +274,44 @@
     });
   }
   loadSettings();
+
+  const siteList = document.getElementById('settings-site-list');
+  const siteEmpty = document.getElementById('settings-site-empty');
+
+  function renderSiteList() {
+    if (!siteList) return;
+    storageGet(APPROVED_HOSTS_KEY).then(function (raw) {
+      const list = Array.isArray(raw) ? raw.filter(function (o) { return typeof o === 'string'; }) : [];
+      siteList.textContent = '';
+      if (siteEmpty) siteEmpty.style.display = list.length ? 'none' : 'block';
+      list.forEach(function (origin) {
+        const li = document.createElement('li');
+        const label = document.createElement('span');
+        label.className = 'site-origin';
+        label.textContent = origin;
+        label.title = origin;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn-secondary';
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', function () {
+          storageGet(APPROVED_HOSTS_KEY).then(function (cur) {
+            const next = (Array.isArray(cur) ? cur : []).filter(function (o) { return o !== origin; });
+            return storageSet(APPROVED_HOSTS_KEY, next);
+          }).then(renderSiteList);
+        });
+        li.appendChild(label);
+        li.appendChild(remove);
+        siteList.appendChild(li);
+      });
+    });
+  }
+  renderSiteList();
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener(function (changes, area) {
+      if (area === 'local' && changes[APPROVED_HOSTS_KEY]) renderSiteList();
+    });
+  }
 
   // The footer status line doubles as a transient action-feedback toast and, when idle, a
   // description of where data currently goes -- so it must stay honest about auto-sync

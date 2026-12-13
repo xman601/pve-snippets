@@ -83,6 +83,25 @@ if (typeof importScripts === 'function') {
     if (action && action.setBadgeText) action.setBadgeText({ text: '' });
   }
 
+  function originOf(url) {
+    try { return new URL(url).origin; } catch (_) { return null; }
+  }
+
+  // A PVE console page whose site the user hasn't turned the panel on for: mark this tab's
+  // icon so the user knows they can enable it from the popup. Only for a frame on the tab's
+  // own site, so an embedded third-party frame can't badge the tab. Per-tab badges clear
+  // when the tab navigates.
+  function markSiteNotEnabled(sender) {
+    if (!action || !action.setBadgeText || !sender || !sender.tab || sender.tab.id == null) return;
+    const tabOrigin = originOf(sender.tab.url);
+    const frameOrigin = sender.origin || originOf(sender.url);
+    if (!tabOrigin || tabOrigin === 'null' || tabOrigin !== frameOrigin) return;
+    const tabId = sender.tab.id;
+    action.setBadgeText({ tabId: tabId, text: '+' });
+    if (action.setBadgeBackgroundColor) action.setBadgeBackgroundColor({ tabId: tabId, color: BADGE_COLOR });
+    if (action.setTitle) action.setTitle({ tabId: tabId, title: 'PVE Snippets: click to turn the panel on for this site' });
+  }
+
   // Auto-sync: whenever snippets change (from the popup, settings, or the snippets
   // manager) and the user has opted in, debounce a push to the linked Gist so rapid
   // edits collapse into one request. Runs here rather than in each UI page so it also
@@ -152,8 +171,9 @@ if (typeof importScripts === 'function') {
   }
 
   if (runtime.onMessage) {
-    runtime.onMessage.addListener(function (message) {
+    runtime.onMessage.addListener(function (message, sender) {
       if (message && message.type === 'pmx_clear_update_badge') clearBadge();
+      if (message && message.type === 'pmx_site_not_enabled') markSiteNotEnabled(sender);
     });
   }
 })();
