@@ -6,6 +6,9 @@
   const POPUP_DEFAULT_TAB_KEY = 'pmx_popup_default_tab';
   const UPDATE_NOTICE_KEY = 'pmx_update_notice';
   const GITHUB_AUTO_SELECT_SYNC_KEY = 'pmx_github_auto_select_sync';
+  // Sites where the floating console panel and Ctrl+V are turned on. Only extension pages
+  // (this popup and Settings) write it, so a web page can never turn itself on.
+  const APPROVED_HOSTS_KEY = 'pmx_approved_hosts';
   const MAX_SNIPPETS = 200;
 
   // Off by default (Settings -> Backup -> "Sync new snippets by default") -- gists are
@@ -168,7 +171,15 @@
           resolve({ ok: false, error: 'No tab' });
           return;
         }
-        chrome.tabs.sendMessage(tab.id, message, function(response) {
+        // The message reaches every frame in the tab, so it carries the tab's own site (from
+        // the browser, not the page). Only frames on that site act on it; embedded frames from
+        // other sites (ads, widgets) ignore it and never see the text.
+        const origin = webOrigin(tab.url);
+        if (!origin) {
+          resolve({ ok: false, error: 'PVE Snippets can only send to web pages (http or https).' });
+          return;
+        }
+        chrome.tabs.sendMessage(tab.id, Object.assign({}, message, { origin: origin }), function(response) {
           if (chrome.runtime.lastError) {
             resolve({ ok: false, error: chrome.runtime.lastError.message });
             return;
@@ -505,6 +516,111 @@
       if (updateDismiss) updateDismiss.addEventListener('click', function () { dismissUpdateBanner(notice); });
       storageSet(UPDATE_NOTICE_KEY, Object.assign({}, notice, { seen: true }));
       clearUpdateBadge();
+    });
+  }
+
+  // ── Floating panel on/off for the current site ──
+  // The in-page panel and Ctrl+V only run on sites turned on here or in Settings. Offer
+  // "Turn on" when a frame on the tab's own site reports a PVE console, and "Turn off" on a
+  // site that is already on. The origin always comes from the tab's URL, never the page.
+  const siteBanner = document.getElementById('pmx-site-banner');
+  const siteText = document.getElementById('pmx-site-text');
+  const siteBtn = document.getElementById('pmx-site-btn');
+
+  function webOrigin(url) {
+    try {
+      const u = new URL(url);
+      return (u.protocol === 'https:' || u.protocol === 'http:') ? u.origin : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getActiveTab() {
+    return new Promise(function (resolve) {
+      if (typeof chrome === 'undefined' || !chrome.tabs) { resolve(null); return; }
+      chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+        resolve((tabs && tabs[0]) || null);
+      });
+    });
+  }
+
+  function getApprovedOrigins() {
+    return storageGet(APPROVED_HOSTS_KEY).then(function (list) {
+      return Array.isArray(list) ? list.filter(function (o) { return typeof o === 'string'; }) : [];
+    });
+  }
+
+  function setApprovedOrigins(list) {
+    return new Promise(function (resolve) {
+      try {
+        chrome.storage.local.set({ [APPROVED_HOSTS_KEY]: list }, function () { resolve(); });
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  // Does a frame on this site show a PVE console? Frames from other sites stay silent.
+  function tabShowsConsole(tabId, origin) {
+    return new Promise(function (resolve) {
+      try {
+        chrome.tabs.sendMessage(tabId, { action: 'pmx_site_status', origin: origin }, function (resp) {
+          if (chrome.runtime.lastError) { resolve(false); return; }
+          resolve(Boolean(resp && resp.console && resp.origin === origin));
+        });
+      } catch (_) {
+        resolve(false);
+      }
+    });
+  }
+
+  function resetTabBadge(tabId) {
+    try {
+      if (!chrome.action || !chrome.action.setBadgeText) return;
+      // null hands the tab back to the global badge (e.g. the update dot).
+      Promise.resolve(chrome.action.setBadgeText({ tabId: tabId, text: null })).catch(function () {
+        chrome.action.setBadgeText({ tabId: tabId, text: '' });
+      });
+      if (chrome.action.setTitle) chrome.action.setTitle({ tabId: tabId, title: 'PVE Snippets' });
+    } catch (_) { }
+  }
+
+  function showSiteBanner(origin, isOn, tab) {
+    if (!siteBanner || !siteText || !siteBtn) return;
+    const host = new URL(origin).host;
+    siteText.textContent = '';
+    siteText.appendChild(document.createTextNode(isOn ? 'Console panel on for ' : 'Console panel off for '));
+    const hostEl = document.createElement('span');
+    hostEl.className = 'pmx-site-host';
+    hostEl.textContent = host;
+    siteText.appendChild(hostEl);
+    siteText.title = origin;
+    siteBtn.textContent = isOn ? 'Turn off' : 'Turn on';
+    siteBtn.onclick = function () {
+      getApprovedOrigins().then(function (list) {
+        const next = list.filter(function (o) { return o !== origin; });
+        if (!isOn) next.push(origin);
+        return setApprovedOrigins(next);
+      }).then(function () {
+        if (!isOn) resetTabBadge(tab.id);
+        showSiteBanner(origin, !isOn, tab);
+      });
+    };
+    siteBanner.classList.toggle('off', !isOn);
+    siteBanner.classList.add('open');
+  }
+
+  if (siteBanner) {
+    getActiveTab().then(function (tab) {
+      const origin = tab && webOrigin(tab.url);
+      if (!origin) return;
+      return getApprovedOrigins().then(function (list) {
+        if (list.indexOf(origin) !== -1) { showSiteBanner(origin, true, tab); return; }
+        return tabShowsConsole(tab.id, origin).then(function (isConsole) {
+          if (isConsole) showSiteBanner(origin, false, tab);
+        });
+      });
     });
   }
 })();

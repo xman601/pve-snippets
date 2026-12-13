@@ -6,9 +6,9 @@ A Chrome, Edge, and Firefox browser extension that adds clipboard paste support 
 
 ## Features
 
-- **Floating Paste pill & panel** — small pill on PVE consoles (noVNC and xterm.js) that expands into a full panel with **Paste** and **Snippets** tabs
+- **Floating Paste pill & panel** — small pill on PVE consoles (noVNC and xterm.js) that expands into a full panel with **Paste** and **Snippets** tabs. It only runs on PVE sites you've turned on (see [Usage](#usage))
 - **Keyboard Shortcut** — native paste (`Ctrl+V` on Windows/Linux, `⌘V` on macOS) pastes into the VM when the console is focused (configurable in Settings)
-- **Popup Paste** — open the extension popup, type or paste text, and click **Send** to paste into the active tab (noVNC canvas, xterm.js terminal, or focused text field)
+- **Popup Paste** — open the extension popup, type or paste text, and click **Send** to paste into the active tab (noVNC canvas, xterm.js terminal, or focused text field). The text only goes to the page's own site: embedded frames from other sites (ads, widgets) never receive it
 - **LXC / Shell console support** — on xterm.js consoles (LXC containers, serial consoles, node Shell) text is handed to the terminal in one shot, the same way a real paste is, so it's instant and needs no keyboard-layout or timing settings
 - **Auto-hit Enter after paste** — optional toggle in Settings to send Enter after each paste
 - **Timing & compatibility controls** — adjust per‑character delay, first‑character delay (up to 1000 ms), extra delay after newlines, and an optional compatibility mode for very long pastes
@@ -36,13 +36,14 @@ For Firefox (development): open `about:debugging`, click **This Firefox**, click
 ## Usage
 
 1. Open your PVE web UI and launch a console — a VM (noVNC), or an LXC container / node Shell (xterm.js)
-2. Copy text on your host machine (`Ctrl+C`)
-3. Either:
+2. **First time on each PVE host:** click the PVE Snippets icon in the toolbar (it shows a **+** on a console that isn't turned on yet) and click **Turn on**. The panel appears straight away. You can see and remove turned-on sites in **Settings → Paste & panel → Turned on for**
+3. Copy text on your host machine (`Ctrl+C`)
+4. Either:
    - Click the **Paste** pill in the corner of the console, or
    - Press native paste (`Ctrl+V` / `⌘V`) with the console focused, or
    - Open the popup and click **Send**
-4. The text will be typed into the VM character by character using the timing you configured
-5. (Optional) Expand the panel, switch to **Snippets**, and run or manage saved snippets; you can also save from the popup using **Save as snippet**
+5. The text will be typed into the VM character by character using the timing you configured
+6. (Optional) Expand the panel, switch to **Snippets**, and run or manage saved snippets; you can also save from the popup using **Save as snippet**
 
 **Export & import snippets:** Click the PVE Snippets icon in the browser toolbar (top-right) to open the extension popup. There you can **Export snippets** (download all as JSON) or **Import snippets** (load from a JSON file). Snippets stay on your device; export/import is for backup or moving to another browser.
 
@@ -62,7 +63,8 @@ This extension simulates keystrokes into whatever's focused on the page — incl
 
 ## Notes
 
-- The extension only activates on PVE (Proxmox VE) console URLs (`console=kvm|lxc|shell…` with `novnc=1` or `xtermjs=1`); it won’t inject into arbitrary sites that happen to use `<canvas>` or xterm.js
+- The floating panel and `Ctrl+V` only run on PVE console pages (`console=kvm|lxc|shell…` with `novnc=1` or `xtermjs=1`) **on sites you've turned on** from the popup. A URL that only looks like a PVE console isn't enough, because any website can copy one; and a page can't turn itself on, since only the popup can add a site
+- Popup **Send** only delivers to the tab's own site. A console or text field inside an embedded frame from a different site (for example PVE embedded in another site's dashboard) can't receive it; open it in its own tab, or use the floating panel or `Ctrl+V` there
 - Timing, compatibility mode, and keyboard layout only affect noVNC consoles, where text has to be typed keystroke by keystroke. xterm.js consoles receive the whole text at once as a paste, so those settings don't apply there (Auto-Enter still does)
 - Characters are sent with a configurable delay between each to avoid dropped input
 - Newlines are translated to Enter keypresses; you can also add an extra delay after each newline
@@ -84,7 +86,7 @@ should match the guest OS too, independent of this extension.
 
 **Characters getting dropped:** The VM might be processing input slower than the typing delay. If this happens, paste smaller chunks at a time.
 
-**Button not appearing (PVE):** The floating panel and Ctrl+V paste only appear on PVE console pages (URL contains `console=…` plus `novnc=1` or `xtermjs=1`). Refresh after installing. For other noVNC or xterm.js pages, use the extension popup to paste into the page.
+**Button not appearing (PVE):** The floating panel and Ctrl+V paste only appear on PVE console pages (URL contains `console=…` plus `novnc=1` or `xtermjs=1`) on sites you've turned on. Open the console, click the toolbar icon and click **Turn on**. If the popup doesn't offer it, refresh the console page (needed once after installing). For other noVNC or xterm.js pages, use the extension popup to paste into the page.
 
 ## Project structure
 

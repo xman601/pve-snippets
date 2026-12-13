@@ -76,7 +76,7 @@ All other processing is done locally in your browser.
 |-----------------|--------|
 | **clipboardRead** | So the extension can read clipboard text when you explicitly paste into the noVNC console. |
 | **storage**       | To store your optional saved snippets on your device between sessions. |
-| **Host access**   | PVE/noVNC can run on any URL or IP. The extension only activates on pages that look like a noVNC console (e.g. URL contains `novnc`, `vncviewer`, or `console=kvm`/`lxc`). This same broad host access is also what lets the Settings page call GitHub's API, but only if you explicitly enable and use Gist backup. |
+| **Host access**   | PVE/noVNC can run on any URL or IP. The floating panel and Ctrl+V only run on pages that look like a PVE console (e.g. URL contains `novnc`, `vncviewer`, or `console=kvm`/`lxc`) **and** whose site you have turned on from the extension popup; the list of turned-on sites is stored locally and never leaves your browser. Text you send from the popup goes only to the tab's own site, never to embedded frames from other sites. This same broad host access is also what lets the Settings page call GitHub's API, but only if you explicitly enable and use Gist backup. |
 
 ---
 

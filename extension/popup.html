@@ -446,6 +446,33 @@
         font-size: 12px; line-height: 1; padding: 2px 4px; flex-shrink: 0;
       }
       #pmx-update-banner .pmx-update-dismiss:hover { color: var(--pmx-text); }
+      #pmx-site-banner {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        background: var(--pmx-bgPanel);
+        border-bottom: 1px solid var(--pmx-border);
+        font-size: 10px;
+        color: var(--pmx-textMuted);
+        flex-shrink: 0;
+      }
+      #pmx-site-banner.open { display: flex; }
+      #pmx-site-banner.off { color: var(--pmx-text); }
+      #pmx-site-banner .pmx-site-dot {
+        width: 6px; height: 6px; border-radius: 50%; background: var(--pmx-border); flex-shrink: 0;
+      }
+      #pmx-site-banner.off .pmx-site-dot { background: var(--pmx-accent); }
+      #pmx-site-banner .pmx-site-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #pmx-site-banner .pmx-site-host { color: var(--pmx-text); }
+      #pmx-site-banner .pmx-site-btn {
+        background: transparent; border: 1px solid var(--pmx-border); border-radius: 4px;
+        color: var(--pmx-textMuted); cursor: pointer; font-family: inherit; font-size: 9px;
+        font-weight: 600; letter-spacing: 0.06em; padding: 3px 8px; flex-shrink: 0;
+        -webkit-appearance: none; appearance: none;
+      }
+      #pmx-site-banner .pmx-site-btn:hover { border-color: var(--pmx-textMuted); color: var(--pmx-text); }
+      #pmx-site-banner.off .pmx-site-btn { background: var(--pmx-accent); border-color: var(--pmx-accent); color: var(--pmx-text); }
       .cp-settings-btn {
         position: absolute;
         top: 50%;
@@ -550,6 +577,11 @@
       <span class="pmx-update-dot" aria-hidden="true"></span>
       <span class="pmx-update-text" id="pmx-update-text"></span>
       <button type="button" class="pmx-update-dismiss" id="pmx-update-dismiss" title="Dismiss" aria-label="Dismiss">&#10005;</button>
+    </div>
+    <div id="pmx-site-banner">
+      <span class="pmx-site-dot" aria-hidden="true"></span>
+      <span class="pmx-site-text" id="pmx-site-text"></span>
+      <button type="button" class="pmx-site-btn" id="pmx-site-btn"></button>
     </div>
     <header class="pmx-header">
       <div class="pmx-tabs">
