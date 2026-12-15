@@ -63,6 +63,65 @@ const UK_LAYOUT = buildLayout({
   '|': { code: 'IntlBackslash', shift: true }
 });
 
+const DE_CH_LAYOUT = buildLayout({
+  'z': { code: 'KeyY', shift: false }, 'Z': { code: 'KeyY', shift: true },
+  'y': { code: 'KeyZ', shift: false }, 'Y': { code: 'KeyZ', shift: true },
+
+  'ü': { code: 'BracketLeft', shift: false }, 'è': { code: 'BracketLeft', shift: true },
+  'ö': { code: 'Semicolon', shift: false }, 'é': { code: 'Semicolon', shift: true },
+  'ä': { code: 'Quote', shift: false }, 'à': { code: 'Quote', shift: true },
+
+  '1': { code: 'Digit1', shift: false }, '+': { code: 'Digit1', shift: true },
+  '2': { code: 'Digit2', shift: false }, '"': { code: 'Digit2', shift: true },
+  '3': { code: 'Digit3', shift: false }, '*': { code: 'Digit3', shift: true },
+  '4': { code: 'Digit4', shift: false }, 'ç': { code: 'Digit4', shift: true },
+  '5': { code: 'Digit5', shift: false }, '%': { code: 'Digit5', shift: true },
+  '6': { code: 'Digit6', shift: false }, '&': { code: 'Digit6', shift: true },
+  '7': { code: 'Digit7', shift: false }, '/': { code: 'Digit7', shift: true },
+  '8': { code: 'Digit8', shift: false }, '(': { code: 'Digit8', shift: true },
+  '9': { code: 'Digit9', shift: false }, ')': { code: 'Digit9', shift: true },
+  '0': { code: 'Digit0', shift: false }, '=': { code: 'Digit0', shift: true },
+
+  "'": { code: 'Minus', shift: false }, '?': { code: 'Minus', shift: true },
+  '^': { code: 'Backquote', shift: false }, '`': { code: 'Backquote', shift: true },
+
+  '¨': { code: 'BracketLeft', shift: true },
+  '!': { code: 'Digit1', shift: true },
+
+  '$': { code: 'Digit4', shift: false },
+  '£': { code: 'Digit5', shift: false },
+
+  'è': { code: 'BracketLeft', shift: true },
+  'é': { code: 'Semicolon', shift: true },
+  'à': { code: 'Quote', shift: true },
+
+  '°': { code: 'Backquote', shift: true },
+
+  ',': { code: 'Comma', shift: false }, ';': { code: 'Comma', shift: true },
+  '.': { code: 'Period', shift: false }, ':': { code: 'Period', shift: true },
+  '-': { code: 'Slash', shift: false }, '_': { code: 'Slash', shift: true },
+
+  '<': { code: 'IntlBackslash', shift: false },
+  '>': { code: 'IntlBackslash', shift: true },
+
+  '@': { code: 'KeyQ', shift: false, altGr: true },
+  '#': { code: 'Digit3', shift: false, altGr: true },
+  '¬': { code: 'Digit6', shift: false, altGr: true },
+  '|': { code: 'Digit7', shift: false, altGr: true },
+  '¢': { code: 'Digit8', shift: false, altGr: true },
+  '¬': { code: 'Digit9', shift: false, altGr: true },
+  '}': { code: 'Digit0', shift: false, altGr: true },
+
+  '[': { code: 'BracketLeft', shift: false, altGr: true },
+  ']': { code: 'BracketRight', shift: false, altGr: true },
+  '{': { code: 'BracketLeft', shift: true, altGr: true },
+  '}': { code: 'BracketRight', shift: true, altGr: true },
+
+  '\\': { code: 'Minus', shift: false, altGr: true },
+  '~': { code: 'BracketRight', shift: false, altGr: true },
+  '€': { code: 'KeyE', shift: false, altGr: true },
+});
+
 // German QWERTZ: y/z swapped, umlauts/ß on their own keys, shifted digit row differs, AltGr symbols.
 const DE_LAYOUT = buildLayout({
   'z': { code: 'KeyY', shift: false }, 'Z': { code: 'KeyY', shift: true },
@@ -323,7 +382,7 @@ const DK_LAYOUT = buildLayout({
 const DEFAULT_KEYBOARD_LAYOUT = 'us';
 const KEYBOARD_LAYOUTS = {
   us: buildUsLayout(), uk: UK_LAYOUT, de: DE_LAYOUT, fr: FR_LAYOUT,
-  es: ES_LAYOUT, it: IT_LAYOUT, pt: PT_LAYOUT, nl: NL_LAYOUT, da: DK_LAYOUT
+  es: ES_LAYOUT, it: IT_LAYOUT, pt: PT_LAYOUT, nl: NL_LAYOUT, da: DK_LAYOUT, ch: DE_CH_LAYOUT
 };
 // Layouts that ship as an existing physical layout under a different regional name get
 // aliased to that table rather than duplicated -- zero new data, zero new risk. This is
@@ -347,10 +406,11 @@ const KEYBOARD_LAYOUT_LABELS = {
   da: 'Danish QWERTY',
   ca: 'Canadian English (= US)',
   aunz: 'Australian / NZ (= UK)',
-  ie: 'Irish (= UK)'
+  ie: 'Irish (= UK)',
+  ch: "Swiss German QWERTZ"
 };
 
-// Locale prefixes (from navigator.language) mapped to a first-run layout guess, checked in
+// Loc-ale prefixes (from navigator.language) mapped to a first-run layout guess, checked in
 // order -- more specific prefixes (e.g. 'en-gb') must come before shorter ones that would
 // also match (e.g. bare 'en') so they aren't shadowed. Single source for background.js's
 // install-time guess and settings.js's guess, so a new layout's locale mapping only needs
